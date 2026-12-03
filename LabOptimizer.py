@@ -1,4 +1,3 @@
-
 from sklearn.ensemble import RandomForestRegressor
 import pandas as pd
 import numpy as np
@@ -42,12 +41,10 @@ class LabOptimizer:
             print(f"No name provided. Using default name: {name}")
         self.name = name
         if not data_file_name:
-            data_file_name = f"{name}_data.csv"
+            data_file_name = f"./csvs/{name}_data.csv"
             print(f"No data file name provided. Using default: {data_file_name}")
         self.data_file_name = data_file_name
-        self.model = RandomForestRegressor(
-            n_estimators=100
-        )
+        self.model = RandomForestRegressor(n_estimators=100)
 
     def load_data(self):
         """Load experimental data from the configured CSV file.
@@ -67,10 +64,12 @@ class LabOptimizer:
             data = pd.read_csv(self.data_file_name)
             return data
         except FileNotFoundError:
-            print(f"Data file {self.data_file_name} not found. Please ensure the file exists.")
+            print(
+                f"Data file {self.data_file_name} not found. Please ensure the file exists."
+            )
             raise
 
-    def train_model(self):
+    def train_model(self, overwrite_df: pd.DataFrame | None = None):
         """Train the regression model using the experimental dataset.
 
         Loads the configured dataset, separates the lab allocation
@@ -87,9 +86,12 @@ class LabOptimizer:
         model : sklearn.ensemble.RandomForestRegressor
             Fits the model using the loaded experimental data.
         """
-        data = self.load_data()
-        X = data.drop(columns=['target_value'])
-        y = data['target_value']
+        if overwrite_df is not None:
+            data = overwrite_df
+        else:
+            data = self.load_data()
+        X = data.drop(columns=["target_value"])
+        y = data["target_value"]
         self.model.fit(X, y)
 
     def objective(self, allocation):
@@ -157,19 +159,17 @@ class LabOptimizer:
 
         The regression model must be trained before optimization.
         """
-        self.linear_constraint = LinearConstraint(
-            np.ones((1, 6)), budget, budget
-        )
+        self.linear_constraint = LinearConstraint(np.ones((1, 6)), budget, budget)
 
         result = differential_evolution(
             self.objective,
             bounds=[(minimum_allocation, budget)] * 6,
             constraints=self.linear_constraint,
             integrality=np.ones(6),
-            maxiter=200
+            maxiter=200,
         )
 
-        print("Recommended allocation:", result.x)
+        print(f"Recommended allocation: {[int(x) for x in result.x]}")
         print("Predicted score:", -result.fun)
 
         return result

@@ -1,7 +1,7 @@
 import pandas as pd
 
 
-class DataCollector:
+class DataCollecter:
     """Collect and persist experimental data using pandas DataFrames.
 
     Supports loading previously collected data from a CSV file,
@@ -41,7 +41,7 @@ class DataCollector:
         """
 
         if not data_source:
-            data_source = f"{name}_data.csv"
+            data_source = f"./csvs/{name}_data.csv"
         self.name = name
         self.data_source = data_source
         if not columns:
@@ -120,3 +120,24 @@ class DataCollector:
                     print("Invalid input. Please enter numeric values only.")
             else:
                 print("Data collection finished.")
+
+    def add_observation(self, observation: list):
+        """Add a single observation to the collected dataset.
+
+        Parameters
+        ----------
+        observation : list of float
+            A list of numeric values corresponding to the configured
+            columns. Must match the number of columns exactly.
+
+        Raises
+        ------
+        ValueError
+            If the length of the observation does not match the number
+            of configured columns.
+        """
+
+        if len(observation) != len(self.columns):
+            raise ValueError(f"Observation must have {len(self.columns)} values.")
+        new_row = pd.DataFrame([observation], columns=self.columns)
+        self.collected_data = pd.concat([self.collected_data, new_row], ignore_index=True)
